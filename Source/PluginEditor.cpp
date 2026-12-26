@@ -610,7 +610,11 @@ GenerativeMIDIEditor::GenerativeMIDIEditor(GenerativeMIDIProcessor& p)
         options.componentToCentreAround = this;
         options.dialogBackgroundColour = juce::Colour(CustomLookAndFeel::ABYSS_NAVY);
         options.escapeKeyTriggersCloseButton = true;
+#if __EMSCRIPTEN__ // a page has no native title bars
+        options.useNativeTitleBar = false;
+#else
         options.useNativeTitleBar = true;
+#endif
         options.resizable = true;
 
         options.launchAsync();

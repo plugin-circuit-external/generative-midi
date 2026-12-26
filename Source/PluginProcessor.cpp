@@ -8,7 +8,9 @@
 */
 
 #include "PluginProcessor.h"
+#if !GENERATIVE_MIDI_HEADLESS
 #include "PluginEditor.h"
+#endif
 #include "Core/GeneratorTypeMapping.h"
 #include "DSP/NoteSchedulerHelpers.h"
 
@@ -1122,7 +1124,11 @@ bool GenerativeMIDIProcessor::hasEditor() const
 
 juce::AudioProcessorEditor* GenerativeMIDIProcessor::createEditor()
 {
+#if GENERATIVE_MIDI_HEADLESS
+    return nullptr;
+#else
     return new GenerativeMIDIEditor(*this);
+#endif
 }
 
 //==============================================================================

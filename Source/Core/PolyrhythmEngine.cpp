@@ -447,7 +447,7 @@ juce::ValueTree PolyrhythmEngine::toValueTree() const
     return root;
 }
 
-void PolyrhythmEngine::loadFromValueTree(const juce::ValueTree& tree)
+void PolyrhythmEngine::loadFromValueTree(const juce::ValueTree& tree, bool restartPlayback)
 {
     if (!tree.hasType(kStateTreeType))
         return;
@@ -481,10 +481,15 @@ void PolyrhythmEngine::loadFromValueTree(const juce::ValueTree& tree)
     if (loaded.empty())
         return;
 
-    mutate([&loaded](Snapshot& s)
+    mutate([this, &loaded, restartPlayback](Snapshot& s)
     {
+        const auto previousCount = s.layers.size();
         s.layers = std::move(loaded);
-        ++s.loadId; // audio thread restarts playback positions at phase on next tick
+        if (restartPlayback || s.layers.size() < previousCount)
+            ++s.loadId; // audio thread restarts playback positions at phase on next tick
+        else
+            for (size_t i = previousCount; i < s.layers.size(); ++i)
+                resetPlayState(static_cast<int>(i), s.layers[i]); // not yet visible to the audio thread
         return true;
     });
 }

@@ -63,6 +63,8 @@ public:
 
 private:
     // Generator implementations
+    friend struct WebDisplay; // wclap/sync.h: shows another instance's playback in the editor
+
     void updateBrownianMotion(float deltaTime);
     void updatePerlinNoise(float deltaTime);
     void updateDrunkWalk(float deltaTime);

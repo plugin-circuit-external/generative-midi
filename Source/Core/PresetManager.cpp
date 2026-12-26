@@ -187,6 +187,12 @@ const juce::String& PresetManager::getCurrentPresetName() const
     return emptyString;
 }
 
+void PresetManager::setCurrentPresetName(const juce::String& name)
+{
+    currentPresetIndex = getPresetNames().indexOf(name);
+    notifyPresetChanged();
+}
+
 void PresetManager::loadNextPreset()
 {
     if (presets.isEmpty())
@@ -236,7 +242,7 @@ juce::File PresetManager::resolvePresetFile(const juce::String& name) const
         return {};
 
     const auto directory = getPresetDirectory();
-    const auto file = directory.getChildFile(name + ".gmpreset");
+    const auto file = directory.getChildFile("./" + name + ".gmpreset"); // "./": a "~" at the start is part of the name
     return file.isAChildOf(directory) ? file : juce::File();
 }
 
@@ -246,6 +252,10 @@ void PresetManager::scanUserPresets()
 
     if (!presetDir.exists())
         presetDir.createDirectory();
+
+    // Scanning again must not list the user's presets twice.
+    const auto currentName = getCurrentPresetName();
+    presets.removeIf([](const Preset& preset) { return !preset.isFactory; });
 
     juce::Array<juce::File> presetFiles = presetDir.findChildFiles(juce::File::findFiles, false, "*.gmpreset");
 
@@ -284,6 +294,8 @@ void PresetManager::scanUserPresets()
         Preset preset(name, author, category, description, state, false);
         presets.add(preset);
     }
+
+    currentPresetIndex = getPresetNames().indexOf(currentName);
 }
 
 bool PresetManager::exportPreset(int presetIndex, const juce::File& destinationFile)
@@ -338,12 +350,20 @@ bool PresetManager::importPreset(const juce::File& presetFile)
     const auto schema = xml->getStringAttribute("version");
     GeneratorTypeMapping::migrateApvtsStateIfNeeded(state, schema);
 
-    Preset preset(name, author, category, description, state, false);
-    presets.add(preset);
+    // Never replaces a preset: presets are loaded by name, so a second one gets a number.
+    const auto names = getPresetNames();
+    const auto baseName = name;
+    for (int i = 2; names.contains(name) || resolvePresetFile(name).exists(); ++i)
+        name = baseName + " " + juce::String(i);
+    xml->setAttribute("name", name);
 
-    // Copy to user preset directory using the sanitized base name only.
-    juce::File destFile = getPresetDirectory().getChildFile(name + ".gmpreset");
-    return presetFile.copyFileTo(destFile);
+    const auto destFile = resolvePresetFile(name);
+    if (destFile == juce::File() || !xml->writeTo(destFile))
+        return false;
+
+    presets.add(Preset(name, author, category, description, state, false));
+    notifyPresetChanged();
+    return true;
 }
 
 juce::ValueTree PresetManager::captureCurrentState() const

@@ -137,10 +137,12 @@ public:
     /** Serialize editable layer fields (not live playback counters). */
     juce::ValueTree toValueTree() const;
 
-    /** Replace all layers from a PolyrhythmLayers tree. No-op if type mismatches. */
-    void loadFromValueTree(const juce::ValueTree& tree);
+    /** Replace all layers from a PolyrhythmLayers tree. No-op if type mismatches.
+        Without restartPlayback the positions stay, unless there are fewer layers now. */
+    void loadFromValueTree(const juce::ValueTree& tree, bool restartPlayback = true);
 
 private:
+    friend struct WebDisplay; // wclap/sync.h: shows another instance's playback in the editor
     struct Snapshot
     {
         std::vector<PolyrhythmLayer> layers;

@@ -113,6 +113,7 @@ public:
     MidiActivityLog& getMidiActivityLog() { return midiActivityLog; }
 
 private:
+    friend struct WebDisplay; // wclap/sync.h: shows another instance's playback in the editor
     //==============================================================================
     // Core engines
     EuclideanEngine euclideanEngine;

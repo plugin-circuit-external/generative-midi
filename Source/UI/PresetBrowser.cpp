@@ -110,7 +110,8 @@ PresetBrowser::PresetBrowser(PresetManager& manager)
         int presetIndex = filteredPresetIndices[selectedRow];
 
         auto chooser = std::make_shared<juce::FileChooser>("Export Preset",
-            juce::File::getSpecialLocation(juce::File::userDesktopDirectory),
+            juce::File::getSpecialLocation(juce::File::userDesktopDirectory)
+                .getChildFile("./" + presetManager.getPreset(presetIndex).name + ".gmpreset"),
             "*.gmpreset");
 
         chooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles,
@@ -411,7 +412,11 @@ void PresetBrowser::showSavePresetDialog()
     options.componentToCentreAround = this;
     options.dialogBackgroundColour = juce::Colour(CustomLookAndFeel::ABYSS_NAVY);
     options.escapeKeyTriggersCloseButton = true;
+#if __EMSCRIPTEN__ // a page has no native title bars
+    options.useNativeTitleBar = false;
+#else
     options.useNativeTitleBar = true;
+#endif
     options.resizable = false;
 
     options.launchAsync();
@@ -433,20 +438,30 @@ void PresetBrowser::showDeleteConfirmation()
         return;
     }
 
-    bool confirmed = juce::NativeMessageBox::showOkCancelBox(
+    // Asynchronous: not every host allows modal loops, and pages have none.
+    juce::NativeMessageBox::showOkCancelBox(
         juce::MessageBoxIconType::QuestionIcon,
         "Delete Preset",
         "Are you sure you want to delete preset '" + preset.name + "'?",
         this,
-        nullptr
-    );
+        juce::ModalCallbackFunction::create(
+            [safeThis = juce::Component::SafePointer<PresetBrowser>(this), name = preset.name](int result)
+            {
+                if (safeThis == nullptr || result == 0)
+                    return;
 
-    if (confirmed)
-    {
-        presetManager.deletePreset(presetIndex);
-        refreshPresetList();
-        updatePresetInfo();
-    }
+                auto& manager = safeThis->presetManager;
+                for (int i = 0; i < manager.getNumPresets(); ++i)
+                {
+                    if (manager.getPreset(i).isFactory || manager.getPreset(i).name != name)
+                        continue;
+                    manager.deletePreset(i);
+                    break;
+                }
+                safeThis->refreshPresetList();
+                safeThis->updatePresetInfo();
+            })
+    );
 }
 
 void PresetBrowser::setCategory(const juce::String& category)

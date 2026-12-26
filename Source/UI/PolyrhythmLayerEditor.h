@@ -529,6 +529,10 @@ private:
 
     void timerCallback() override
     {
+        // A session or preset may have brought another number of layers
+        if (layerRows.size() != polyEngine.getNumLayers())
+            rebuildLayers();
+
         for (auto* row : layerRows)
         {
             row->setVoice(monoVoice, 1);

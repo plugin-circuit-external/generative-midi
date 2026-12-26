@@ -104,6 +104,7 @@ public:
     int copyCells(bool* dest, int destCap, int& countOut) const;
 
 private:
+    friend struct WebDisplay; // wclap/sync.h: shows another instance's playback in the editor
     void publish();
 
     std::vector<bool> cells;
@@ -215,6 +216,7 @@ public:
     void setCellularControls(int rule, int seed, int listen);
 
 private:
+    friend struct WebDisplay; // wclap/sync.h: shows another instance's playback in the editor
     static constexpr int kHistoryCap = 128;
 
     void pushHistory(int note);

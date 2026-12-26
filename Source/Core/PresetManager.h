@@ -81,6 +81,8 @@ public:
 
     int getCurrentPresetIndex() const { return currentPresetIndex; }
     const juce::String& getCurrentPresetName() const;
+    /** Marks the preset with this name as the current one, without loading it. */
+    void setCurrentPresetName(const juce::String& name);
 
     // Preset Navigation
     void loadNextPreset();
@@ -93,6 +95,7 @@ public:
     juce::File getPresetDirectory() const;
     /** Use a different preset folder (tests, portable installs). Pass juce::File() to restore the default. */
     void setPresetDirectoryOverride(const juce::File& directory) { presetDirectoryOverride = directory; }
+    /** Reads the user's presets again from the preset folder. */
     void scanUserPresets();
     bool exportPreset(int presetIndex, const juce::File& destinationFile);
     bool importPreset(const juce::File& presetFile);

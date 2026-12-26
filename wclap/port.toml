@@ -1,0 +1,11 @@
+title = "Generative MIDI"
+description = "Plays notes from Euclidean rhythms, polyrhythms, Markov chains, cellular automata and chaos"
+authors = ["Joshua Band"]
+license = "MIT"
+homepage = "https://github.com/joshband/GenerativeMIDI"
+version = "1.0.0"
+
+[upstream]
+repository = "https://github.com/joshband/GenerativeMIDI"
+commit = "1a8c353e6d1128818ed24837da65a1686b0585dc"
+changes = "Built for WebAssembly, with the editor as a separate web module."
