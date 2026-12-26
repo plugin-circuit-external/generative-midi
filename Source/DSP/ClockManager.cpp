@@ -17,7 +17,9 @@ ClockManager::ClockManager()
 
 void ClockManager::setTempo(double bpm)
 {
+    const double before = tempo;
     tempo = juce::jlimit(20.0, 400.0, bpm);
+    samplesToNextSixteenth *= before / tempo; // the next hit stays on its beat
 }
 
 void ClockManager::setTimeSignature(int numerator, int denominator)
@@ -51,16 +53,20 @@ void ClockManager::reset()
     samplesToNextSixteenth = 0.0;
 }
 
-void ClockManager::restart(double positionInSixteenths)
+int ClockManager::restart(double positionInSixteenths, double lateSixteenths)
 {
-    const double position = juce::jmax(0.0, positionInSixteenths);
+    const double position = positionInSixteenths;
     const double samplesPerSixteenth = getSamplesPerSubdivision(16);
 
     reset();
     currentSample = static_cast<int64_t>(std::llround(position * samplesPerSixteenth));
 
-    const double fraction = position - std::floor(position);
-    samplesToNextSixteenth = fraction < 1.0e-6 ? 0.0 : (1.0 - fraction) * samplesPerSixteenth;
+    const double floor = std::floor(position);
+    const double fraction = position - floor;
+    const bool isFirstHitNow = fraction < 1.0e-6 || fraction <= lateSixteenths;
+    // Below 0 for a hit that is late: it falls on the first sample, those after it stay on the grid
+    samplesToNextSixteenth = fraction < 1.0e-6 ? 0.0 : (isFirstHitNow ? -fraction : 1.0 - fraction) * samplesPerSixteenth;
+    return static_cast<int>(floor) + (isFirstHitNow ? 0 : 1);
 }
 
 void ClockManager::advance(int numSamples)

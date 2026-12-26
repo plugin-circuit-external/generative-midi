@@ -98,7 +98,7 @@ public:
     int calculateSwingOffset(int stepNumber, int samplesPerStep) const
     {
         // Swing only affects off-beats (odd steps in pairs)
-        bool isOffBeat = (stepNumber % 2) == 1;
+        bool isOffBeat = (stepNumber % 2) != 0;
 
         if (!isOffBeat || swingAmount <= 0.0f)
             return 0;

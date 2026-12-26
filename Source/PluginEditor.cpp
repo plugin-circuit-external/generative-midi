@@ -1770,7 +1770,7 @@ void GenerativeMIDIEditor::timerCallback()
             hits[i] = euclidean.getStep(i);
 
         patternDisplay.setMode(PatternVisualizer::Mode::Steps);
-        patternDisplay.setSteps(hits, steps, audioProcessor.getCurrentStep() % steps);
+        patternDisplay.setSteps(hits, steps, juce::negativeAwareModulo(audioProcessor.getCurrentStep(), steps));
         patternDisplay.setCaption("Euclidean  " + juce::String(euclidean.getPulses())
                                    + " / " + juce::String(steps));
     }
@@ -1817,7 +1817,7 @@ void GenerativeMIDIEditor::timerCallback()
         }
         const int n = juce::jmax(1, lSystemRows[lSystemRows.size() - 1].length());
         patternDisplay.setMode(PatternVisualizer::Mode::Symbols);
-        patternDisplay.setGrowth(lSystemRows, audioProcessor.getCurrentStep() % n);
+        patternDisplay.setGrowth(lSystemRows, juce::negativeAwareModulo(audioProcessor.getCurrentStep(), n));
         patternDisplay.setCaption("L-System   " + juce::String(LSystemCatalog::name(grammar))
                                    + "  gen " + juce::String(generation));
     }

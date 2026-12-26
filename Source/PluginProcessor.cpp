@@ -456,11 +456,10 @@ void GenerativeMIDIProcessor::releaseAllVoices(juce::MidiBuffer& midiMessages)
     lastHeldPitchBend = -1;
 }
 
-void GenerativeMIDIProcessor::realignToHost(double startSixteenths)
+void GenerativeMIDIProcessor::realignToHost(double startSixteenths, double lateSixteenths)
 {
-    clockManager.restart(startSixteenths);
+    lastSubdivisionStep = clockManager.restart(startSixteenths, lateSixteenths);
     polyrhythmEngine.requestRestart();
-    lastSubdivisionStep = static_cast<int>(std::ceil(startSixteenths - 1.0e-6));
 }
 
 void GenerativeMIDIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
@@ -543,7 +542,7 @@ void GenerativeMIDIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         double startSixteenths = 0.0;
         if (hostPosition.hasValue())
             if (auto ppq = hostPosition->getPpqPosition())
-                startSixteenths = juce::jmax(0.0, *ppq * 4.0);
+                startSixteenths = *ppq * 4.0;
 
         realignToHost(startSixteenths);
     }
@@ -574,7 +573,11 @@ void GenerativeMIDIProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         {
             if (!panic)
                 releaseAllVoices(midiMessages);
-            realignToHost(juce::jmax(0.0, *hostPpq * 4.0));
+
+            // A loop that ends inside a block has passed its start when this block begins: the step
+            // there is played at once.
+            const double lastBlockSixteenths = lastBlockSamples / clockManager.getSamplesPerSubdivision(16);
+            realignToHost(*hostPpq * 4.0, juce::jmin(0.5, lastBlockSixteenths));
         }
     }
 
@@ -808,6 +811,8 @@ void GenerativeMIDIProcessor::onSubdivisionHit(int subdivision, int sampleOffset
     const int midiChannel = static_cast<int>(parameters.getRawParameterValue(PARAM_MIDI_CHANNEL)->load());
     const bool monoVoice = juce::roundToInt(parameters.getRawParameterValue(PARAM_VOICE_MODE)->load()) == 1;
     const int harmonyStep = lastSubdivisionStep;
+    if (lastSubdivisionStep == 0) // the end of a count-in
+        polyrhythmEngine.requestRestart();
     const float density = parameters.getRawParameterValue(PARAM_NOTE_DENSITY)->load();
     const int samplesPerStep = static_cast<int>(clockManager.getSamplesPerSubdivision(16));
 
@@ -909,7 +914,7 @@ void GenerativeMIDIProcessor::onSubdivisionHit(int subdivision, int sampleOffset
     {
         case GeneratorTypeMapping::kEuclidean:
         {
-            const int step = lastSubdivisionStep % euclideanEngine.getSteps();
+            const int step = juce::negativeAwareModulo(lastSubdivisionStep, euclideanEngine.getSteps());
             if (euclideanEngine.getStep(step)
                 && rtRandom.nextFloat() < effectiveDensity)
             {
@@ -1112,7 +1117,7 @@ void GenerativeMIDIProcessor::scheduleRoleParts(int64_t stepSample, int step, in
     }
 
     if (partCount >= 4 && (step % 2) == 0)
-        play(currentTriad.tone((step / 2) % 3), velocityMin + span * 0.45f,
+        play(currentTriad.tone(juce::negativeAwareModulo(step / 2, 3)), velocityMin + span * 0.45f,
              HarmonyParts::roleChannel(melodyChannel, 3));
 }
 

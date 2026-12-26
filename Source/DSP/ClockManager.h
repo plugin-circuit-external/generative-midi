@@ -36,9 +36,10 @@ public:
     void reset();
 
     /** Play edge: rewind the clock so the next sixteenth lands exactly where the grid says.
-        `positionInSixteenths` is the song position (0 = start). If it is not on a
-        sixteenth, the first hit is delayed to the next boundary. */
-    void restart(double positionInSixteenths = 0.0);
+        `positionInSixteenths` is the song position (0 = start, below 0 in a count-in). If it is not
+        on a sixteenth, the first hit is delayed to the next boundary, unless the last one is at most
+        `lateSixteenths` ago: then that one comes at once. Returns the number of the first hit. */
+    int restart(double positionInSixteenths = 0.0, double lateSixteenths = 0.0);
     bool isPlaying() const { return playing; }
 
     // Time advancement
