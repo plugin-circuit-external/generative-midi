@@ -15,7 +15,7 @@
 // ============================================================================
 MarkovChain::MarkovChain(int requestedOrder) : order(juce::jlimit(1, 5, requestedOrder))
 {
-    lookupScratch.reserve(static_cast<size_t>(this->order));
+    lookupScratch.reserve(5); // the highest order: setOrder() runs on the audio thread
 }
 
 void MarkovChain::addTransition(const std::vector<int>& state, int nextValue, float probability)
@@ -102,7 +102,6 @@ void MarkovChain::setOrder(int newOrder)
 {
     order = juce::jlimit(1, 5, newOrder);
     lookupScratch.clear();
-    lookupScratch.reserve(static_cast<size_t>(order));
     reset();
 }
 
