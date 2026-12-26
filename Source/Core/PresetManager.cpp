@@ -30,7 +30,7 @@ PresetManager::PresetManager(juce::AudioProcessorValueTreeState& apvts, Polyrhyt
     scanUserPresets();
 }
 
-void PresetManager::savePreset(const juce::String& name,
+bool PresetManager::savePreset(const juce::String& name,
                                const juce::String& author,
                                const juce::String& category,
                                const juce::String& description)
@@ -38,7 +38,12 @@ void PresetManager::savePreset(const juce::String& name,
     // Refuse unsafe names before touching the preset list or the disk.
     const juce::File presetFile = resolvePresetFile(name);
     if (presetFile == juce::File())
-        return;
+        return false;
+
+    // Presets are loaded by name.
+    for (const auto& preset : presets)
+        if (preset.isFactory && preset.name == name)
+            return false;
 
     // Capture current parameter state
     juce::ValueTree state = captureCurrentState();
@@ -88,8 +93,9 @@ void PresetManager::savePreset(const juce::String& name,
         xml.addChildElement(stateXml.release());
 
     // Write to file
-    xml.writeTo(presetFile);
+    const bool isWritten = xml.writeTo(presetFile);
     notifyPresetChanged();
+    return isWritten;
 }
 
 void PresetManager::notifyPresetChanged()

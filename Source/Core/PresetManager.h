@@ -63,7 +63,8 @@ public:
     ~PresetManager() = default;
 
     // Preset Management
-    void savePreset(const juce::String& name,
+    /** False if the name can't be a file's or is a factory preset's, or if the file can't be written. */
+    bool savePreset(const juce::String& name,
                    const juce::String& author,
                    const juce::String& category,
                    const juce::String& description);

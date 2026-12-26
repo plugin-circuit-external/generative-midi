@@ -404,7 +404,50 @@ void PresetBrowser::refreshPresetList()
 void PresetBrowser::showSavePresetDialog()
 {
     auto* dialog = new PresetSaveDialog();
-    dialog->setSize(420, 320);
+    dialog->setSize(420, 370);
+    dialog->onSave = [safeThis = juce::Component::SafePointer<PresetBrowser>(this),
+                      safeDialog = juce::Component::SafePointer<PresetSaveDialog>(dialog)]()
+    {
+        if (safeThis == nullptr || safeDialog == nullptr)
+            return;
+
+        const auto name = safeDialog->getPresetName().trim();
+
+        auto save = [safeThis, safeDialog, name]()
+        {
+            if (safeThis == nullptr || safeDialog == nullptr)
+                return;
+
+            if (!safeThis->presetManager.savePreset(name, safeDialog->getAuthor(), safeDialog->getCategory(),
+                                                    safeDialog->getDescription()))
+            {
+                juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, "Error",
+                    name.isEmpty() ? "The preset needs a name." : "The preset can't be saved with this name.");
+                return;
+            }
+
+            safeThis->refreshPresetList();
+            safeThis->updatePresetInfo();
+
+            if (auto* window = safeDialog->findParentComponentOfClass<juce::DialogWindow>())
+                window->exitModalState(0);
+        };
+
+        const auto& manager = safeThis->presetManager;
+        for (int i = 0; i < manager.getNumPresets(); ++i)
+        {
+            if (!manager.getPreset(i).isFactory && manager.getPreset(i).name == name)
+            {
+                juce::NativeMessageBox::showOkCancelBox(
+                    juce::MessageBoxIconType::QuestionIcon, "Replace Preset",
+                    "There is a preset '" + name + "'. Replace it?", safeThis,
+                    juce::ModalCallbackFunction::create([save](int result) { if (result != 0) save(); }));
+                return;
+            }
+        }
+
+        save();
+    };
 
     juce::DialogWindow::LaunchOptions options;
     options.content.setOwned(dialog);
@@ -534,7 +577,7 @@ void PresetBrowser::filterPresetsByCategory()
 
 PresetSaveDialog::PresetSaveDialog()
 {
-    setSize(420, 320);
+    setSize(420, 370);
 
     auto styleFieldLabel = [](juce::Label& label, const juce::String& text)
     {
@@ -587,6 +630,10 @@ PresetSaveDialog::PresetSaveDialog()
     descriptionEditor.setMultiLine(true);
     descriptionEditor.setReturnKeyStartsNewLine(true);
     styleEditorField(descriptionEditor);
+
+    addAndMakeVisible(saveButton);
+    styleActionButton(saveButton);
+    saveButton.onClick = [this]() { if (onSave) onSave(); };
 }
 
 void PresetSaveDialog::paint(juce::Graphics& g)
@@ -620,6 +667,9 @@ void PresetSaveDialog::resized()
     bounds.removeFromTop(4);
     categoryBox.setBounds(bounds.removeFromTop(30));
     bounds.removeFromTop(12);
+
+    saveButton.setBounds(bounds.removeFromBottom(34).withSizeKeepingCentre(120, 34));
+    bounds.removeFromBottom(12);
 
     // Description
     descriptionLabel.setBounds(bounds.removeFromTop(22));

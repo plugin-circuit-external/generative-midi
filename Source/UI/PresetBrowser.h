@@ -92,6 +92,9 @@ public:
     juce::String getCategory() const { return categoryBox.getText(); }
     juce::String getDescription() const { return descriptionEditor.getText(); }
 
+    /** Called by the Save button. */
+    std::function<void()> onSave;
+
 private:
     juce::Label nameLabel;
     juce::TextEditor nameEditor;
@@ -101,6 +104,7 @@ private:
     juce::ComboBox categoryBox;
     juce::Label descriptionLabel;
     juce::TextEditor descriptionEditor;
+    juce::TextButton saveButton { "Save" };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PresetSaveDialog)
 };
